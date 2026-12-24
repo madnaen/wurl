@@ -1,0 +1,57 @@
+// wurl - Fast URL encoder CLI written in Wang (.wg)
+// Usage: wurl [-j|--json] <text>
+
+fn hex_up(v: i64) -> str {
+    let h = "0123456789ABCDEF"
+    return str_sub(h, v, v + 1)
+}
+
+fn is_unreserved(b: i64) -> bool {
+    if b >= 65 && b <= 90 { return true }
+    if b >= 97 && b <= 122 { return true }
+    if b >= 48 && b <= 57 { return true }
+    return b == 45 || b == 95 || b == 46 || b == 126
+}
+
+fn url_encode(s: str) -> str {
+    let n = str_len(s)
+    var i: i64 = 0
+    var out = ""
+    while i < n {
+        let b = str_byte(s, i)
+        if is_unreserved(b) {
+            out = out + str_sub(s, i, i + 1)
+        } else {
+            let hi = (b / 16) % 16
+            let lo = b % 16
+            out = out + "%" + hex_up(hi) + hex_up(lo)
+        }
+        i = i + 1
+    }
+    return out
+}
+
+fn main() {
+    if arg_has("-h") || arg_has("--help") {
+        print("usage: wurl [-j|--json] <text>")
+        print("  -j, --json   Emit JSON output")
+        print("  -v, --version")
+        return
+    }
+    if arg_has("-v") || arg_has("--version") {
+        print("wurl 0.1.0")
+        return
+    }
+    let as_json = arg_has("-j") || arg_has("--json")
+    let pos = args_pos()
+    if len(pos) < 1 {
+        eprint("wurl: missing text argument (try 'wurl --help')")
+        os_exit(2)
+    }
+    let res = url_encode(pos[0])
+    if as_json {
+        print("{\"result\":" + json_quote(res) + "}")
+    } else {
+        print(res)
+    }
+}
